@@ -78,7 +78,7 @@ try {
   await writeFile(resolve(root, 'artifacts/publish-result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } catch (error) {
-  const message = String(error.message || 'Portable publication preparation failed');
+  const message = String(error.stack || error.message || 'Portable publication preparation failed');
   console.error(credential?.token ? message.split(credential.token).join('[redacted]') : message);
   process.exitCode = 1;
 } finally {
