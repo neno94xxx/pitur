@@ -1,0 +1,22 @@
+{
+  "name": "pitur-split",
+  "version": "1.0.0",
+  "description": "Pitur Split — brza statička demo stranica za soboslikarske radove",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/static-qa.mjs",
+    "test:browser": "node scripts/qa.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "isomorphic-git": "^1.44.19",
+    "jsdom": "^31.0.1",
+    "tar": "^7.5.23"
+  }
+}

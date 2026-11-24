@@ -1,0 +1,15 @@
+# Pitur Split
+
+> Demonstracijska web stranica za soboslikarske radove u Splitu i okolici. Poslovni podaci, cijene, recenzije i portfolio su ilustrativni; ne citirati kao provjerene poslovne informacije.
+
+## Usluge
+- [Bojanje stanova i kuća](https://pitur.hr/usluge/bojanje-stanova/): Bojanje stanova i kuća u Splitu i okolici: zaštita prostora, priprema podloge i završni premazi. Saznajte što uključuje usluga i zatražite procjenu.
+- [Gletanje i priprema zidova](https://pitur.hr/usluge/gletanje-zidova/): Gletanje zidova i stropova u Splitu: procjena podloge, sanacija manjih nepravilnosti, zaglađivanje i brušenje. Priprema za ujednačen završni izgled.
+- [Dekorativne tehnike](https://pitur.hr/usluge/dekorativne-tehnike/): Dekorativni zidovi u Splitu: efekt betona, vapnene boje i suptilne teksture. Odabir nijanse i probnog uzorka za prostor s osobnošću.
+- [Apartmani i poslovni prostori](https://pitur.hr/usluge/uredenje-apartmana/): Osvježenje apartmana i poslovnih prostora u Splitu, Podstrani, Trogiru i okolici. Planiranje radova, perive boje i uredna završna izvedba.
+
+## Područje
+Split, Solin, Kaštela, Trogir, Podstrana i Omiš.
+
+## Kontakt i cijene
+Kontakt i cijene na stranici služe za demo. Izračun se odnosi na m² obrađene površine, ne poda.

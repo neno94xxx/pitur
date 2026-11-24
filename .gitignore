@@ -1,0 +1,8 @@
+node_modules/
+.npm-cache/
+.sites-local/
+artifacts/
+playwright-report/
+test-results/
+*.tar.gz
+*.tgz

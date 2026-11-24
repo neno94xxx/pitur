@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /
+# Private demonstration; enable indexing only after replacing demo content.
