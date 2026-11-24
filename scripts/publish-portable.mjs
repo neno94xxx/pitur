@@ -38,8 +38,9 @@ try {
   if (Date.parse(credential.token_expires_at) <= Date.now()) throw new Error('Credential expired');
   if (!/^[a-zA-Z0-9/_-]+$/.test(credential.branch)) throw new Error('Invalid branch');
   const headers = { Authorization: 'Bearer ' + credential.token };
-  const common = { fs, http, dir: root, url: credential.remote_url, headers };
-  const remoteRefs = await git.listServerRefs({ ...common, prefix: 'refs/heads/' });
+  const common = { fs, http, dir: root, url: credential.remote_url };
+  // The client mutates protocol headers; use fresh headers for each request.
+  const remoteRefs = await git.listServerRefs({ ...common, headers: { ...headers }, prefix: 'refs/heads/' });
   const remoteHead = remoteRefs.find((ref) => ref.ref === 'refs/heads/' + credential.branch)?.oid;
   if (!fs.existsSync(resolve(root, '.git'))) await git.init({ fs, dir: root, defaultBranch: credential.branch });
   let localHead;
@@ -60,9 +61,9 @@ try {
   for (const filepath of paths) await git.add({ fs, dir: root, filepath });
   const commit = await git.commit({ fs, dir: root, message: 'Build Pitur Split demo website', author: { name: 'Sites', email: 'sites@users.noreply.openai.com' } });
   console.log('Source committed. Uploading verified website source…');
-  const push = await git.push({ ...common, ref: credential.branch, remoteRef: credential.branch, force: false });
+  const push = await git.push({ ...common, headers: { ...headers }, ref: credential.branch, remoteRef: credential.branch, force: false });
   if (!push.ok) throw new Error('Source push was not confirmed');
-  const verified = await git.listServerRefs({ ...common, prefix: 'refs/heads/' });
+  const verified = await git.listServerRefs({ ...common, headers: { ...headers }, prefix: 'refs/heads/' });
   if (verified.find((ref) => ref.ref === 'refs/heads/' + credential.branch)?.oid !== commit) throw new Error('Remote verification failed');
   // Package the committed static tree in the same dist/.openai layout as Sites.
   const stage = resolve(root, 'artifacts/package-' + commit.slice(0, 12));
