@@ -7,6 +7,7 @@ const dist = resolve(root, 'dist');
 const html = await readFile(resolve(dist, 'index.html'), 'utf8');
 const js = await readFile(resolve(dist, 'app.js'), 'utf8');
 const configuration = await readFile(resolve(dist, 'site-config.js'), 'utf8');
+const availabilityScript = await readFile(resolve(dist, 'availability.js'), 'utf8');
 const checks = [];
 function pass(message) { checks.push(message); console.log('PASS', message); }
 async function files(folder) {
@@ -65,11 +66,25 @@ function setup(overrides = {}, suffix = '') {
   w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   w.eval(configuration);
   w.PITUR_CONFIG = { ...w.PITUR_CONFIG, ...overrides };
+  w.eval(availabilityScript);
   w.eval(js);
   return { dom, w, d: w.document, errors };
 }
 const { dom, w, d, errors } = setup();
 const $ = (selector) => d.querySelector(selector);
+const november = new Date('2026-11-24T12:00:00Z');
+const snapshot = { demo: true, availability: { month: '2026-11', slots: 3, illustrative: true } };
+assert.match(w.getPiturAvailability(snapshot, november).title, /3 slobodna termina u studenome/);
+assert.match(w.getPiturAvailability(snapshot, november).note, /Demo/);
+assert.equal(w.getPiturAvailability(snapshot, new Date('2026-12-01T00:00:00Z')).title, 'Provjerite prvi slobodan termin.');
+assert.equal(w.getPiturAvailability({ ...snapshot, demo: false }, november).title, 'Provjerite prvi slobodan termin.');
+assert.match(w.getPiturAvailability({ ...snapshot, availability: { ...snapshot.availability, slots: 0 } }, november).title, /popunjeni/);
+assert.match(w.getPiturAvailability({ ...snapshot, availability: { ...snapshot.availability, slots: 1 } }, november).title, /1 slobodan termin/);
+assert.equal(new Set([...d.querySelectorAll('[data-availability-title]')].map((node) => node.textContent)).size, 1);
+assert.match($('#hero-title').textContent, /Zidovi za bojanje/);
+assert.match($('.hero-offer').textContent, /100 m² zidova i stropova/);
+assert.match($('.hero-offer').textContent, /500–800 €/);
+pass('Urgency copy stays consistent, handles full/expired schedules and suppresses illustrative counts in production');
 $('#calc-area').value = 200;
 $('#calc-area').dispatchEvent(new w.Event('input'));
 assert.equal($('#price-value').textContent, '1.000 – 1.600 €');

@@ -6,8 +6,13 @@ const dist = resolve(root, 'dist');
 const context = { window: {} };
 vm.runInNewContext(await readFile(resolve(dist, 'site-config.js'), 'utf8'), context);
 const config = context.window.PITUR_CONFIG;
+vm.runInNewContext(await readFile(resolve(dist, 'availability.js'), 'utf8'), context);
+const availability = context.window.getPiturAvailability(config);
 const origin = config.canonicalOrigin.replace(/\/$/, '');
 let home = await readFile(resolve(dist, 'index.html'), 'utf8');
+for (const field of ['title', 'short', 'note']) {
+  home = home.replace(new RegExp('(<[a-z]+[^>]*data-availability-' + field + '[^>]*>)[^<]*(</[a-z]+>)', 'g'), (_, open, close) => open + availability[field] + close);
+}
 home = home.replace(/pattern="[^"]*"/, 'pattern="[+0-9\\s\\(\\)\\-]{7,22}"');
 const robots = config.demo ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
 home = home.replace(/<meta name="robots" content="[^"]*">/, `<meta name="robots" content="${robots}">`);
@@ -79,7 +84,7 @@ const services = [
   }
 ];
 function shell({ title, description, path, content, schema = [], image = 'hero' }) {
-  return `<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172c36"><title>${title}</title><meta name="description" content="${description}"><meta name="robots" content="${robots}"><link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:locale" content="hr_HR"><meta property="og:site_name" content="Pitur Split"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${origin}${path}"><meta property="og:image" content="${origin}/assets/${image}.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="/assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles.css"><script src="/site-config.js" defer></script><script src="/app.js" defer></script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': schema })}</script></head><body><a class="skip-link" href="#main">Preskoči na sadržaj</a>${sprite}${sharedHeader}<main id="main">${content}</main>${sharedFooter}${whatsapp}${mobile}${consent}</body></html>`;
+  return `<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172c36"><title>${title}</title><meta name="description" content="${description}"><meta name="robots" content="${robots}"><link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:locale" content="hr_HR"><meta property="og:site_name" content="Pitur Split"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${origin}${path}"><meta property="og:image" content="${origin}/assets/${image}.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="/assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/styles.css"><script src="/site-config.js" defer></script><script src="/availability.js" defer></script><script src="/app.js" defer></script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': schema })}</script></head><body><a class="skip-link" href="#main">Preskoči na sadržaj</a>${sprite}${sharedHeader}<main id="main">${content}</main>${sharedFooter}${whatsapp}${mobile}${consent}</body></html>`;
 }
 for (const service of services) {
   const path = '/usluge/' + service.slug + '/';

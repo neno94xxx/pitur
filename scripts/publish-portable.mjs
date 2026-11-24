@@ -46,6 +46,10 @@ try {
   let localHead;
   try { localHead = await git.resolveRef({ fs, dir: root, ref: 'HEAD' }); } catch { /* New source. */ }
   if (remoteHead && localHead !== remoteHead) throw new Error('Remote history differs; reconcile before publishing.');
+  if (process.argv.includes('--check')) {
+    console.log(JSON.stringify({ project_id: manifest.project_id, checkout_path: root, commit_sha: localHead, remote_matches: remoteHead === localHead }));
+    process.exit(0);
+  }
   async function collect(directory) {
     const entries = await readdir(directory, { withFileTypes: true });
     const result = [];

@@ -3,6 +3,12 @@
   const config = window.PITUR_CONFIG || { demo: true };
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const availability = window.getPiturAvailability?.(config);
+  if (availability) {
+    for (const field of ['title', 'short', 'note']) {
+      $$('[data-availability-' + field + ']').forEach((node) => { node.textContent = availability[field]; });
+    }
+  }
   const safeStore = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* Storage may be disabled. */ } },
@@ -187,7 +193,7 @@
     }
     const summary = data.service + ' · ' + data.location + '\n' + data.name + ' · ' + data.phone + (data.message ? '\n' + data.message : '');
     if (config.demo) {
-      message('Ovako bi izgledao vaš upit.', summary + '\n\nOvo je demo: upit nije poslan i podaci nisu pohranjeni.');
+      message('Ovako bi izgledao vaš upit za termin.', summary + '\n\nOvo je demo: upit nije poslan, termin nije rezerviran i podaci nisu pohranjeni.');
       status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
@@ -210,13 +216,13 @@
       if (!response.ok) throw new Error('Request failed');
       const result = await response.json();
       if (result.success !== true) throw new Error('Delivery not confirmed');
-      message('Hvala! Vaš upit je zaprimljen.', 'Javit ćemo vam se na navedeni broj kako bismo dogovorili sljedeći korak.');
+      message('Hvala! Vaš upit je zaprimljen.', 'Javit ćemo vam se na navedeni broj radi procjene i potvrde dostupnog termina. Slanje upita još nije potvrda rezervacije.');
       track('generate_lead', { service: data.service, form_name: 'quote' });
       form.reset(); formStarted = false;
     } catch {
       message('Upit nije poslan.', 'Pokušajte ponovno ili nam se javite telefonom. Uneseni podaci ostali su u obrascu.');
     } finally {
-      submit.disabled = false; submit.textContent = 'Pošalji upit za procjenu';
+      submit.disabled = false; submit.textContent = 'Zatraži termin i ponudu';
     }
   });
 

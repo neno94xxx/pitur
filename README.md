@@ -17,6 +17,8 @@ Otvorite `http://127.0.0.1:4173`. Datoteke za bilo koji statički hosting nalaze
 ## Što je uključeno
 
 - Responzivan dizajn, mobilna navigacija i donja kontaktna traka.
+- Uvod problem → rješenje → konkretna ponuda: 100 m² zidova i stropova za okvirno 500–800 €.
+- Istaknuti slobodni termini u zaglavlju, hero sekciji i obrascu, s pozivom na rezervaciju.
 - Lebdeći WhatsApp, telefon, kontaktni obrazac s validacijom i zaštitnim honeypot poljem.
 - Kalkulator po m² obrađene površine: bojanje 5–8 €, gletanje i bojanje 12–18 €, dekor 25–45 €. Sve su cijene demo primjeri.
 - Filteri portfolija i prikaz detalja u nativnom modalu.
@@ -33,6 +35,8 @@ Otvorite `http://127.0.0.1:4173`. Datoteke za bilo koji statički hosting nalaze
 Recenzije, kontakti, lokacije projekata, cijene i opisi tvrtke su ilustrativni i tako su označeni. Fotografije su inspiracija, ne stvarne reference. Ne dodaje se izmišljeni `aggregateRating` u schema podatke. Telefon je `+385 99 000 0000`, WhatsApp `385990000000`, e-mail `pozdrav@pitur.hr`.
 
 ## Prelazak na pitur.hr
+
+Raspoloživost se podešava u `dist/site-config.js`, poljem `availability`: `month` je mjesec u obliku `YYYY-MM`, `slots` je broj slobodnih termina, a `illustrative: true` označava demo. Trenutačno su zadana 3 termina za studeni 2026. Isti podatak koristi se na svim mjestima i ne smanjuje se klikom ili slanjem upita. Nakon isteka mjeseca, prema vremenskoj zoni Europe/Zagreb, prikazuje se opća poruka za provjeru novih termina. U produkciji se ilustrativni broj ne prikazuje; za stvarni raspored upisati provjerene podatke i `illustrative: false`, pa pokrenuti build. Slanje obrasca predstavlja upit, a ne potvrđenu rezervaciju.
 
 1. Zamijeniti demo podatke, fotografije, tvrdnje i recenzije provjerenim sadržajem u `dist/index.html` i `scripts/build.mjs`. Zamijeniti demo telefone, WhatsApp poveznice i e-mail u oba predloška te uskladiti `site-config.js`. Ukloniti demo oznake tek kad sadržaj odgovara stvarnom poslovanju.
 2. Urediti stvarne podatke poslovnog subjekta i pravila privatnosti; po potrebi dopuniti lokalni schema objekt adresom, telefonom i radnim vremenom koji su vidljivi na stranici.
