@@ -14,6 +14,16 @@ npm start
 
 Otvorite `http://127.0.0.1:4173`. Datoteke za bilo koji statički hosting nalaze se u `dist/`. Hosting treba posluživati direktorijske URL-ove putem njihovog `index.html` i vratiti `404.html` uz HTTP status 404 za nepostojeće putanje.
 
+## Objava na Vercelu
+
+Projekt je pripremljen za import GitHub repozitorija. U Vercelu odaberite repozitorij i ostavite Root Directory na korijenu repozitorija (`.`); `package.json` i `vercel.json` nalaze se izravno u njegovu korijenu.
+
+`vercel.json` definira Framework Preset **Other**, build `node scripts/build.mjs`, Output Directory `dist` i URL-ove sa završnom kosom crtom. Instalacija paketa tijekom objave preskače se jer generator koristi samo ugrađene Node module. Razvojne ovisnosti i dalje se instaliraju lokalno za testiranje.
+
+Sigurnosna zaglavlja i cache fotografija/fontova definirani su i u Vercel konfiguraciji. `dist/_headers` ostaje dostupan drugim kompatibilnim hosting platformama. Demo zadržava `noindex`, izmišljene kontakte i obrazac koji ne šalje podatke. Spajanje repozitorija samo po sebi ne povezuje domenu pitur.hr; nju treba dodati projektu i uskladiti DNS nakon uspješne objave.
+
+Referenca: [Vercel konfiguracija](https://vercel.com/docs/project-configuration/vercel-json), [import Git repozitorija](https://vercel.com/docs/git).
+
 ## Što je uključeno
 
 - Responzivan dizajn, mobilna navigacija i donja kontaktna traka.

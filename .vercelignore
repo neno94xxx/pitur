@@ -1,0 +1,10 @@
+node_modules/
+.npm-cache/
+.sites-local/
+.openai/
+artifacts/
+playwright-report/
+test-results/
+.env*
+*.tar.gz
+*.tgz
