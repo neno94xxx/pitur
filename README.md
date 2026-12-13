@@ -20,7 +20,7 @@ Projekt je pripremljen za import GitHub repozitorija. U Vercelu odaberite repozi
 
 `vercel.json` definira Framework Preset **Other**, build `node scripts/build.mjs`, Output Directory `dist` i URL-ove sa završnom kosom crtom. Instalacija paketa tijekom objave preskače se jer generator koristi samo ugrađene Node module. Razvojne ovisnosti i dalje se instaliraju lokalno za testiranje.
 
-Sigurnosna zaglavlja i cache fotografija/fontova definirani su i u Vercel konfiguraciji. `dist/_headers` ostaje dostupan drugim kompatibilnim hosting platformama. Demo zadržava `noindex`, izmišljene kontakte i obrazac koji ne šalje podatke. Spajanje repozitorija samo po sebi ne povezuje domenu pitur.hr; nju treba dodati projektu i uskladiti DNS nakon uspješne objave.
+Sigurnosna zaglavlja i cache fotografija/fontova definirani su i u Vercel konfiguraciji. `dist/_headers` ostaje dostupan drugim kompatibilnim hosting platformama. Demo zadržava `noindex` i ilustrativni sadržaj; WhatsApp kontakt i otvaranje upita u WhatsAppu su stvarni. Spajanje repozitorija samo po sebi ne povezuje domenu pitur.hr; nju treba dodati projektu i uskladiti DNS nakon uspješne objave.
 
 Referenca: [Vercel konfiguracija](https://vercel.com/docs/project-configuration/vercel-json), [import Git repozitorija](https://vercel.com/docs/git).
 
@@ -29,7 +29,7 @@ Referenca: [Vercel konfiguracija](https://vercel.com/docs/project-configuration/
 - Responzivan dizajn, mobilna navigacija i donja kontaktna traka.
 - Uvod problem → rješenje → konkretna ponuda: 100 m² zidova i stropova za okvirno 500–800 €.
 - Istaknuti slobodni termini u zaglavlju, hero sekciji i obrascu, s pozivom na rezervaciju.
-- Lebdeći WhatsApp, telefon, kontaktni obrazac s validacijom i zaštitnim honeypot poljem.
+- Lebdeći i mobilni WhatsApp te kontaktni obrazac s validacijom, zaštitnim honeypot poljem i prijenosom upita u WhatsApp.
 - Kalkulator po m² obrađene površine: bojanje 5–8 €, gletanje i bojanje 12–18 €, dekor 25–45 €. Sve su cijene demo primjeri.
 - Filteri portfolija i prikaz detalja u nativnom modalu.
 - Zasebne odredišne stranice: `/usluge/bojanje-stanova/`, `/usluge/gletanje-zidova/`, `/usluge/dekorativne-tehnike/`, `/usluge/uredenje-apartmana/`.
@@ -40,17 +40,35 @@ Referenca: [Vercel konfiguracija](https://vercel.com/docs/project-configuration/
 
 ## Demo i stvarno slanje
 
-`dist/site-config.js` ima `demo: true`. Demo obrazac samo prikazuje sažetak u otvorenoj stranici. Ne šalje niti sprema osobne podatke. U demou se analitika i oglašivačke oznake nikad ne učitavaju, čak ni ako se unesu ID-ovi.
+`dist/site-config.js` ima `demo: true` za ilustrativni sadržaj i blokiranje analitike. Neovisno o tome, `leadChannel: 'whatsapp'` omogućuje stvarni kontakt na `whatsappNumber: '+14038277772'` (prikaz: `+1 403 827 7772`). Build koristi ovaj broj za sve WhatsApp poveznice. Nakon promjene konfiguracije pokrenuti `npm run build`.
 
-Recenzije, kontakti, lokacije projekata, cijene i opisi tvrtke su ilustrativni i tako su označeni. Fotografije su inspiracija, ne stvarne reference. Ne dodaje se izmišljeni `aggregateRating` u schema podatke. Telefon je `+385 99 000 0000`, WhatsApp `385990000000`, e-mail `pozdrav@pitur.hr`.
+Gumb obrasca **Nastavi na WhatsApp** otvara razgovor s imenom, telefonom, lokacijom, uslugom i detaljima u unaprijed pripremljenoj poruci. Podaci se pritom prenose WhatsAppu kroz poveznicu; klijent pregledava tekst i sam pritisne **Pošalji**. Ako preglednik blokira novi prozor, prikazuje se rezervna poveznica. Stranica ne može potvrditi slanje ili dostavu poruke, ne sprema osobne podatke u lokalnu pohranu i ne bilježi `generate_lead` na ovaj klik. Broj mora biti aktivan na WhatsAppu; dostava nije provjerena slanjem stvarne poruke.
+
+Recenzije, lokacije projekata, cijene i opisi tvrtke ostaju ilustrativni. Fotografije su inspiracija, ne stvarne reference. Ne dodaje se izmišljeni `aggregateRating` u schema podatke. E-mail `pozdrav@pitur.hr` još je demo kontakt. U demou se analitika i oglašivačke oznake nikad ne učitavaju, čak ni ako se unesu ID-ovi. Za povratak na lokalni demo sažetak postaviti `leadChannel: 'endpoint'` uz `demo: true`.
+
+## Plan AI odgovora nakon 5 minuta
+
+Ovo je plan buduće integracije; automatizacija nije uključena. Željeno pravilo: **klijent pošalje poruku, tim ne odgovori 5 minuta, AI odgovori klijentu**. Rok počinje prvom neodgovorenom porukom; dodatne klijentove poruke dopunjuju kontekst bez stalnog odgađanja roka.
+
+1. Povezati broj s WhatsApp Business Platform / Cloud API. Webhook prima dolazne poruke i statuse slanja. Klik na `wa.me` sam po sebi ne daje pristup razgovoru.
+2. Na backendu spremiti razgovor, ID poruke, vrijeme prvog neodgovorenog upita i stanje preuzimanja razgovora. U trajnom redu poslova zakazati provjeru za 5 minuta; ne koristiti timer u pregledniku.
+3. Evidentirati i ljudske odgovore. Tim može odgovarati iz povezanog inboxa. Za odgovaranje iz WhatsApp Business aplikacije treba provjeriti podržava li broj integraciju Coexistence i uključiti `smb_message_echoes`; obična WhatsApp poveznica to ne omogućuje.
+4. Nakon 5 minuta ponovno provjeriti razgovor. Ako je čovjek odgovorio ili preuzeo razgovor, otkazati AI odgovor. U suprotnom OpenAI API priprema kratak odgovor iz razgovora i provjerenih podataka o uslugama; neposredno prije slanja ponovno provjeriti stanje i spriječiti duplikate.
+5. Poslati odgovor kroz WhatsApp API i pratiti status dostave. AI se predstavlja kao virtualni asistent, može tražiti lokaciju, kvadraturu, fotografije ili željeni termin, ali ne potvrđuje cijenu ni rezervaciju bez stvarnih podataka. Početna verzija šalje jedan automatski odgovor po neodgovorenom upitu; ljudsko preuzimanje zaustavlja automatiku.
+
+Backend može biti na Vercelu uz bazu i trajni red odgođenih poslova. API ključevi i Meta tokeni ostaju u serverskim varijablama okruženja. OpenAI API ima zaseban obračun od ChatGPT pretplate. Prije uključivanja trebaju povezani WhatsApp Business broj, API pristup, način evidentiranja odgovora tima i provjereni poslovni podaci za AI.
+
+Odgovor nakon 5 minuta od klijentove poruke ulazi u WhatsAppov 24-satni prozor za korisničku podršku. Ako se slanje odgodi izvan tog prozora, potreban je odgovarajući odobreni predložak prema pravilima Mete.
+
+Dokumentacija: [WhatsApp webhooks i poruke iz Business aplikacije](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview), [slanje i 24-satni prozor](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages), [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart). Za buduću implementaciju može pomoći i OpenAI Developers plugin.
 
 ## Prelazak na pitur.hr
 
 Raspoloživost se podešava u `dist/site-config.js`, poljem `availability`: `month` je mjesec u obliku `YYYY-MM`, `slots` je broj slobodnih termina, a `illustrative: true` označava demo. Trenutačno su zadana 3 termina za studeni 2026. Isti podatak koristi se na svim mjestima i ne smanjuje se klikom ili slanjem upita. Nakon isteka mjeseca, prema vremenskoj zoni Europe/Zagreb, prikazuje se opća poruka za provjeru novih termina. U produkciji se ilustrativni broj ne prikazuje; za stvarni raspored upisati provjerene podatke i `illustrative: false`, pa pokrenuti build. Slanje obrasca predstavlja upit, a ne potvrđenu rezervaciju.
 
-1. Zamijeniti demo podatke, fotografije, tvrdnje i recenzije provjerenim sadržajem u `dist/index.html` i `scripts/build.mjs`. Zamijeniti demo telefone, WhatsApp poveznice i e-mail u oba predloška te uskladiti `site-config.js`. Ukloniti demo oznake tek kad sadržaj odgovara stvarnom poslovanju.
+1. Zamijeniti demo podatke, fotografije, tvrdnje i recenzije provjerenim sadržajem u `dist/index.html` i `scripts/build.mjs`. Provjeriti stvarni WhatsApp broj u `site-config.js` i zamijeniti demo e-mail. Ukloniti demo oznake tek kad sadržaj odgovara stvarnom poslovanju.
 2. Urediti stvarne podatke poslovnog subjekta i pravila privatnosti; po potrebi dopuniti lokalni schema objekt adresom, telefonom i radnim vremenom koji su vidljivi na stranici.
-3. Postaviti HTTPS backend za upite i njegov URL u `leadEndpoint`. Backend treba validirati ulaz, ograničiti broj zahtjeva, spriječiti spam i stvarno poslati/spremiti upit. Uspjeh mora vratiti HTTP 2xx i JSON `{ "success": true }`. Frontend inače prikazuje pogrešku i ne broji konverziju. Tajne i SMTP ključevi nikada ne pripadaju u `site-config.js`.
+3. Ako upiti ostaju u WhatsAppu, zadržati `leadChannel: 'whatsapp'`. Za izravno slanje obrasca postaviti `leadChannel: 'endpoint'`, HTTPS backend za upite i njegov URL u `leadEndpoint`. Backend treba validirati ulaz, ograničiti broj zahtjeva, spriječiti spam i stvarno poslati/spremiti upit. Uspjeh mora vratiti HTTP 2xx i JSON `{ "success": true }`. Frontend inače prikazuje pogrešku i ne broji konverziju. Tajne i SMTP ključevi nikada ne pripadaju u `site-config.js`.
 4. Unijeti stvarni `ga4Id`, `googleAdsId`, `googleAdsLeadLabel` i/ili `metaPixelId`. Uključiti samo korištene platforme. Promijeniti opis privatnosti prema aktivnim alatima.
 5. Postaviti `demo: false` i pokrenuti `npm run build`. Time se ažuriraju robots metatagovi, `robots.txt` i `_headers` za indeksiranje. Provjeriti da na stvarnom hostingu nema dodatnog `noindex` zaglavlja. Skripta ne uklanja izmišljene podatke umjesto urednika.
 6. Povezati pitur.hr sa stvarnim hostingom, postaviti DNS i HTTPS te preusmjeriti www na odabranu canonical domenu. Domena još nije povezana ovim projektom.

@@ -25,6 +25,11 @@ for (const file of (await files(dist)).filter((file) => file.endsWith('.html')))
   assert.ok(document.querySelector('link[rel=canonical]').href.startsWith('https://pitur.hr/'), file);
   assert.match(document.querySelector('meta[name=robots]').content, /noindex/, file);
   for (const script of document.querySelectorAll('script[type="application/ld+json"]')) JSON.parse(script.textContent);
+  for (const link of document.querySelectorAll('a[href^="https://wa.me/"]')) {
+    assert.equal(new URL(link.href).pathname, '/14038277772', 'WhatsApp destination in ' + file);
+    assert.ok(!link.getAttribute('aria-label')?.includes('demo broj'), file);
+  }
+  assert.ok(!text.includes('385990000000'), 'Obsolete demo phone in ' + file);
   for (const input of document.querySelectorAll('input[pattern]')) new RegExp(input.pattern, 'v');
   const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
   assert.equal(new Set(ids).size, ids.length, 'Duplicate IDs in ' + file);
@@ -64,13 +69,15 @@ function setup(overrides = {}, suffix = '') {
   w.matchMedia = () => ({ matches: true });
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const opened = [];
+  w.open = (...args) => { opened.push(args); return null; };
   w.eval(configuration);
   w.PITUR_CONFIG = { ...w.PITUR_CONFIG, ...overrides };
   w.eval(availabilityScript);
   w.eval(js);
-  return { dom, w, d: w.document, errors };
+  return { dom, w, d: w.document, errors, opened };
 }
-const { dom, w, d, errors } = setup();
+const { dom, w, d, errors, opened } = setup();
 const $ = (selector) => d.querySelector(selector);
 const november = new Date('2026-11-24T12:00:00Z');
 const snapshot = { demo: true, availability: { month: '2026-11', slots: 3, illustrative: true } };
@@ -116,11 +123,31 @@ assert.equal($('#quote-form').checkValidity(), true);
 let requests = 0;
 w.fetch = () => { requests++; throw new Error('Demo must not send'); };
 $('#quote-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
-assert.match($('.form-status').textContent, /upit nije poslan/);
+assert.match($('.form-status').textContent, /Poruka je spremna za WhatsApp/);
+assert.match($('.form-status').textContent, /pritisnite Pošalji/);
+assert.equal(opened.length, 1);
+const quoteUrl = new URL(opened[0][0]);
+assert.equal(quoteUrl.origin, 'https://wa.me');
+assert.equal(quoteUrl.pathname, '/14038277772');
+const quoteMessage = quoteUrl.searchParams.get('text');
+assert.ok(quoteMessage.includes('Ime: <script>alert(1)</script>'));
+assert.ok(quoteMessage.includes('Telefon: 099 123 4567'));
+assert.ok(quoteMessage.includes('Lokacija: Split'));
+assert.ok(quoteMessage.includes('Usluga: Dekorativne tehnike'));
+assert.ok(quoteMessage.includes('200 m²'));
+assert.equal($('.form-status a').href, quoteUrl.href, 'Fallback works when popup is blocked');
+assert.equal($('.form-status a').rel, 'noopener noreferrer');
+assert.equal(opened[0][2], 'noopener,noreferrer');
+assert.equal(w.dataLayer.filter((event) => event.event === 'generate_lead').length, 0);
+assert.equal($('#phone').value, '099 123 4567', 'Keep fields for retry');
 assert.equal($('.form-status script'), null);
 assert.equal(requests, 0);
 assert.ok(!JSON.stringify(w.localStorage).includes('099 123'));
-pass('Form requires inputs/consent, safely renders text, sends no request and stores no personal data');
+$('#website').value = 'spam';
+$('#quote-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+assert.equal(opened.length, 1, 'Honeypot must not open WhatsApp');
+$('#website').value = '';
+pass('WhatsApp form encodes all details, keeps a popup fallback, requires consent, blocks spam and never claims delivery or stores personal data');
 $('footer .cookie-settings').click();
 assert.equal($('#consent-dialog').open, true);
 $('#consent-analytics').checked = true;
@@ -133,7 +160,7 @@ assert.equal(errors.length, 0, errors.join('\n'));
 pass('Consent preferences are granular; demo never loads tracking scripts');
 dom.window.close();
 
-const production = setup({ demo: false, ga4Id: 'G-QA', googleAdsId: 'AW-QA', googleAdsLeadLabel: 'qa', metaPixelId: '123456789', leadEndpoint: '/api/lead' }, '?utm_source=google&utm_campaign=qa');
+const production = setup({ demo: false, leadChannel: 'endpoint', ga4Id: 'G-QA', googleAdsId: 'AW-QA', googleAdsLeadLabel: 'qa', metaPixelId: '123456789', leadEndpoint: '/api/lead' }, '?utm_source=google&utm_campaign=qa');
 const pw = production.w, pd = production.d;
 assert.equal(pd.querySelectorAll('script[src*="google"],script[src*="facebook"]').length, 0);
 assert.ok(pd.querySelector('.consent-banner'));
@@ -165,6 +192,31 @@ assert.ok(!JSON.stringify(pw.dataLayer).includes('QA osobno ime'));
 assert.ok(!JSON.stringify(pw.dataLayer).includes('099 123'));
 pass('Lead conversion fires only after confirmed success, never after failure, with no personal data in analytics');
 production.dom.window.close();
+for (const mode of [
+  { config: { demo: false }, expected: /Poruka je spremna za WhatsApp/, opens: 1 },
+  { config: { whatsappNumber: 'invalid' }, expected: /upit nije poslan/, opens: 0 },
+  { config: { leadChannel: 'endpoint' }, expected: /Ovo je demo: upit nije poslan/, opens: 0 }
+]) {
+  const instance = setup(mode.config);
+  const document = instance.d;
+  document.querySelector('#name').value = 'Test & ime';
+  document.querySelector('#phone').value = '+1 403 827 7772';
+  document.querySelector('#location').value = 'Split';
+  document.querySelector('#message').value = 'Želim bijelu & žutu.\nPovršina 50 m² + strop.';
+  document.querySelector('[name=privacy]').checked = true;
+  document.querySelector('#quote-form').dispatchEvent(new instance.w.Event('submit', { cancelable: true }));
+  assert.match(document.querySelector('.form-status').textContent, mode.expected);
+  assert.equal(instance.opened.length, mode.opens);
+  if (mode.opens) {
+    const text = new URL(instance.opened[0][0]).searchParams.get('text');
+    assert.ok(text.includes('Test & ime'));
+    assert.ok(text.includes('Želim bijelu & žutu.\nPovršina 50 m² + strop.'));
+  }
+  assert.equal(instance.w.dataLayer.filter((event) => event.event === 'generate_lead').length, 0);
+  assert.equal(instance.errors.length, 0);
+  instance.dom.window.close();
+}
+pass('WhatsApp works outside demo, preserves special characters, rejects invalid destinations and retains optional demo mode');
 await mkdir(resolve(root, 'artifacts'), { recursive: true });
 await writeFile(resolve(root, 'artifacts/static-qa-results.json'), JSON.stringify({ checks, mode: 'Static checks and jsdom DOM integration; visual browser QA blocked by environment policy', timestamp: new Date().toISOString() }, null, 2));
 console.log(`Completed ${checks.length} groups of checks.`);

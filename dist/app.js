@@ -192,6 +192,30 @@
       status.append(heading, paragraph);
     }
     const summary = data.service + ' · ' + data.location + '\n' + data.name + ' · ' + data.phone + (data.message ? '\n' + data.message : '');
+    if (config.leadChannel === 'whatsapp') {
+      const number = (config.whatsappNumber || '').replace(/^\+/, '');
+      if (!/^[1-9]\d{6,14}$/.test(number)) {
+        message('WhatsApp trenutačno nije dostupan.', 'Vaš upit nije poslan. Pokušajte ponovno kasnije.');
+        return;
+      }
+      const text = 'Pozdrav, zanima me ponuda za soboslikarske radove.\n\n'
+        + 'Ime: ' + data.name.trim() + '\n'
+        + 'Telefon: ' + data.phone.trim() + '\n'
+        + 'Lokacija: ' + data.location.trim() + '\n'
+        + 'Usluga: ' + data.service
+        + (data.message.trim() ? '\nDetalji: ' + data.message.trim() : '');
+      const url = 'https://wa.me/' + number + '?text=' + encodeURIComponent(text);
+      message('Poruka je spremna za WhatsApp.', 'U WhatsAppu pregledajte poruku i pritisnite Pošalji. Ako se razgovor nije otvorio, upotrijebite poveznicu ispod.');
+      const link = document.createElement('a');
+      link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.className = 'text-link'; link.textContent = 'Otvori poruku u WhatsAppu';
+      link.addEventListener('click', () => track('whatsapp_click', { source: 'quote_form_fallback', service: data.service }));
+      status.append(link);
+      // Opening a chat does not confirm delivery. Do not count it as generate_lead.
+      track('whatsapp_click', { source: 'quote_form', service: data.service });
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (config.demo) {
       message('Ovako bi izgledao vaš upit za termin.', summary + '\n\nOvo je demo: upit nije poslan, termin nije rezerviran i podaci nisu pohranjeni.');
       status.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
